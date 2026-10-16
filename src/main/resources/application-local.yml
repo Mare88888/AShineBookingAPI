@@ -1,0 +1,4 @@
+# Local development. Datasource and Flyway come in later commits.
+logging:
+  level:
+    si.ashine.booking: DEBUG
