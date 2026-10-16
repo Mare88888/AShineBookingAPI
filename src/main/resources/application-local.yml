@@ -2,3 +2,8 @@
 logging:
   level:
     si.ashine.booking: DEBUG
+
+management:
+  endpoint:
+    health:
+      show-details: always
