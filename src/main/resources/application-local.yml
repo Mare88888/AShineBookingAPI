@@ -1,4 +1,10 @@
-# Local development. Datasource and Flyway come in later commits.
+# Local development. Matches docker-compose.yml.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/booking
+    username: booking
+    password: booking
+
 logging:
   level:
     si.ashine.booking: DEBUG
