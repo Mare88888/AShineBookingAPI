@@ -51,4 +51,8 @@ public class AvailabilityCalculator {
         }
         return List.copyOf(starts);
     }
+
+    public Instant endsAt(Instant startsAt, int durationMinutes) {
+        return startsAt.plus(Duration.ofMinutes((long) durationMinutes + bufferMinutes));
+    }
 }

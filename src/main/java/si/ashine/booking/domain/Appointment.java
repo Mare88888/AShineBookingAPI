@@ -59,7 +59,7 @@ public class Appointment {
     @Column(columnDefinition = "TEXT")
     private String message;
 
-    protected Appointment() {
+    public Appointment() {
     }
 
     public Long getId() {
