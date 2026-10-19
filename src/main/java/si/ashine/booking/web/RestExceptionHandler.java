@@ -3,10 +3,14 @@ package si.ashine.booking.web;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import si.ashine.booking.appointments.SlotTakenException;
 
 @RestControllerAdvice
 public class RestExceptionHandler {
@@ -26,5 +30,34 @@ public class RestExceptionHandler {
             message = "Invalid request";
         }
         return ResponseEntity.badRequest().body(new ApiError(ErrorCode.VALIDATION, message));
+    }
+
+    @ExceptionHandler(SlotTakenException.class)
+    public ResponseEntity<ApiError> handleSlotTaken(SlotTakenException ex) {
+        return slotTaken();
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex) {
+        if (isAppointmentOverlapConstraint(ex)) {
+            return slotTaken();
+        }
+        throw ex;
+    }
+
+    private static ResponseEntity<ApiError> slotTaken() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(ErrorCode.SLOT_TAKEN, "This time slot is no longer available"));
+    }
+
+    private static boolean isAppointmentOverlapConstraint(Throwable error) {
+        while (error != null) {
+            String message = error.getMessage();
+            if (message != null && message.contains("appointments_no_overlap")) {
+                return true;
+            }
+            error = error.getCause();
+        }
+        return false;
     }
 }
