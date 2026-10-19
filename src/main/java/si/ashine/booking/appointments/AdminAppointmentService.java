@@ -27,4 +27,10 @@ public class AdminAppointmentService {
         Instant rangeEnd = to == null ? null : to.plusDays(1).atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
         return appointments.findFiltered(status, rangeStart, rangeEnd);
     }
+
+    @Transactional(readOnly = true)
+    public Appointment get(long id) {
+        return appointments.findById(id)
+                .orElseThrow(() -> new AppointmentNotFoundException(id));
+    }
 }

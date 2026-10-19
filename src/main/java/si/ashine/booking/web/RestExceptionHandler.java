@@ -13,6 +13,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import si.ashine.booking.admin.InvalidLoginException;
 import si.ashine.booking.admin.UnauthorizedException;
+import si.ashine.booking.appointments.AppointmentNotFoundException;
 import si.ashine.booking.appointments.SlotTakenException;
 
 @RestControllerAdvice
@@ -57,6 +58,12 @@ public class RestExceptionHandler {
     public ResponseEntity<ApiError> handleUnauthorized(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ApiError(ErrorCode.UNAUTHORIZED, ex.getMessage()));
+    }
+
+    @ExceptionHandler(AppointmentNotFoundException.class)
+    public ResponseEntity<ApiError> handleNotFound(AppointmentNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiError(ErrorCode.NOT_FOUND, ex.getMessage()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
