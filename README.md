@@ -16,7 +16,7 @@ this API                --owner + customer mail------>  Resend
 
 ## Status
 
-Bootstrap is in place (Spring Boot 3.5, Java 21, local Postgres, `/actuator/health`). Booking, availability, and admin endpoints are specified below and land in later commits.
+v1 API is implemented (Spring Boot 3.5, Java 21, Flyway, Postgres 16). Public booking, availability, mail, and JWT admin routes are live. The marketing site and admin UI are still other repos.
 
 ## Run locally
 
@@ -32,22 +32,29 @@ mvn spring-boot:run
 - Postgres: `localhost:5432`, database/user/password `booking`
 - Default Spring profile: `local` (use `prod` in production)
 
-The app does not connect to Postgres yet. Flyway and the schema come next.
+Optional env:
+
+| Variable | Use |
+| --- | --- |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | seed admin on startup if the user does not exist |
+| `JWT_SECRET` | required in `prod`; local has a dev default |
+| `RESEND_API_KEY` | if unset, booking still returns 201 and mail is skipped |
+| `RESEND_FROM` / `BOOKING_TO_EMAIL` | From header and owner inbox |
 
 ## Locked rules
 
 - Timezone **Europe/Ljubljana** everywhere (`timestamptz` in the database)
 - One calendar / one resource
 - Occupied window: `[startsAt, startsAt + duration)` must not intersect `PENDING`, `CONFIRMED`, or `DONE` appointments, or an admin-blocked range
-- Buffer **15 minutes**, included in stored `ends_at`
+- Buffer (default **15 minutes**, admin-patchable) is included in stored `ends_at`
 - Hours: Mon–Sat 08:00–18:00, candidate starts every 30 minutes
 - New public bookings start as `PENDING`
-- Public booking is open and rate-limited; `/api/admin/**` is JWT-only
+- Public booking is open and rate-limited (5 POSTs / 15 min / IP); `/api/admin/**` is JWT-only except login
 - CORS: `https://ashine.si`, `https://www.ashine.si`, `https://admin.ashine.si`, localhost
 
 ## Service codes
 
-Duration lookup uses `serviceCode`, not a localized label. Cleaning on the public form must send `cleaning`, not `custom`.
+Duration lookup uses `serviceCode`, not a localized label. Cleaning on the public form must send `cleaning`, not `custom`. Seeded durations (admin can patch):
 
 | code | minutes |
 | --- | ---: |
@@ -74,7 +81,7 @@ Free start times only for that date and service. No PII.
 
 ### `POST /api/public/bookings`
 
-Same fields as today's Contact form, plus `serviceCode` and `startsAt`.
+Same fields as today's Contact form, plus `serviceCode` and `startsAt`. Returns **201** with `id`, `status`, `startsAt`, `endsAt`, `serviceCode`. After commit, owner and customer mail go out via Resend.
 
 ```json
 {
@@ -105,26 +112,59 @@ Same fields as today's Contact form, plus `serviceCode` and `startsAt`.
 | `startsAt` | ISO datetime in Europe/Ljubljana |
 | `locale` | `sl` \| `en` |
 
-Error `code` values: `SLOT_TAKEN`, `VALIDATION`, `RATE_LIMITED`.
-
 ## Admin API (JWT)
 
-All `/api/admin/**` routes require a bearer token except login.
+All `/api/admin/**` routes require `Authorization: Bearer <token>` except login. Login is `POST /api/admin/auth/login` `{ "email", "password" }` → `{ "token", "tokenType": "Bearer", "expiresInSeconds" }`.
 
-- `POST /api/admin/auth/login`
-- List/filter appointments, get detail
-- Patch status: confirm / cancel / done
-- Reschedule (same overlap rules as public booking)
-- Blocked slots CRUD
-- Patch service durations and the global buffer
+### Appointments
 
-## Schema (upcoming)
+- `GET /api/admin/appointments?from=YYYY-MM-DD&to=YYYY-MM-DD&status=PENDING`
+- `GET /api/admin/appointments/{id}`
+- `PATCH /api/admin/appointments/{id}/status` `{ "status": "CONFIRMED" \| "CANCELLED" \| "DONE" }`
+- `PATCH /api/admin/appointments/{id}/schedule` `{ "startsAt": "..." }` — same overlap rules as public booking; `CANCELLED`/`DONE` cannot move
+
+Status moves: `PENDING` → confirm, cancel, or done; `CONFIRMED` → cancel or done. Same status is a no-op. Un-cancel is not allowed.
+
+### Blocked slots
+
+- `GET /api/admin/blocked-slots?from=&to=`
+- `GET /api/admin/blocked-slots/{id}`
+- `POST /api/admin/blocked-slots` `{ "startsAt", "endsAt", "reason?" }` → 201
+- `PATCH /api/admin/blocked-slots/{id}`
+- `DELETE /api/admin/blocked-slots/{id}` → 204
+
+A block that overlaps a non-cancelled appointment is `SLOT_TAKEN`.
+
+### Catalog
+
+- `GET /api/admin/services`
+- `PATCH /api/admin/services/{code}` `{ "durationMinutes": 1–480 }`
+- `GET /api/admin/settings`
+- `PATCH /api/admin/settings` `{ "bufferMinutes": 0–180 }`
+
+Changing duration or buffer does not rewrite stored appointment `ends_at`. New bookings and availability use the current values.
+
+## Errors
+
+JSON `{ "code", "message" }`.
+
+| code | HTTP |
+| --- | ---: |
+| `VALIDATION` | 400 |
+| `UNAUTHORIZED` | 401 |
+| `NOT_FOUND` | 404 |
+| `SLOT_TAKEN` | 409 |
+| `CONFLICT` | 409 |
+| `RATE_LIMITED` | 429 |
+
+## Schema
 
 - `services` — code, names (sl/en), duration_minutes, active
 - `appointments` — form fields + service_code, starts_at, ends_at, status, locale
 - `blocked_slots` — admin vacation/travel blocks
 - `admin_users` — email + password hash
-- GiST exclusion on `tstzrange(starts_at, ends_at)` for non-cancelled appointments
+- `calendar_settings` — singleton row, `buffer_minutes` (seed 15)
+- GiST exclusion `appointments_no_overlap` on `tstzrange(starts_at, ends_at)` where status is not `CANCELLED`
 
 ## Out of this repo
 

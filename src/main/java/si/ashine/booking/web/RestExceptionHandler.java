@@ -14,7 +14,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import si.ashine.booking.admin.InvalidLoginException;
 import si.ashine.booking.admin.UnauthorizedException;
 import si.ashine.booking.appointments.AppointmentNotFoundException;
+import si.ashine.booking.appointments.InvalidStatusTransitionException;
+import si.ashine.booking.appointments.RescheduleNotAllowedException;
 import si.ashine.booking.appointments.SlotTakenException;
+import si.ashine.booking.availability.UnknownServiceCodeException;
+import si.ashine.booking.blocks.BlockedSlotNotFoundException;
 
 @RestControllerAdvice
 public class RestExceptionHandler {
@@ -60,10 +64,20 @@ public class RestExceptionHandler {
                 .body(new ApiError(ErrorCode.UNAUTHORIZED, ex.getMessage()));
     }
 
-    @ExceptionHandler(AppointmentNotFoundException.class)
-    public ResponseEntity<ApiError> handleNotFound(AppointmentNotFoundException ex) {
+    @ExceptionHandler({
+            AppointmentNotFoundException.class,
+            BlockedSlotNotFoundException.class,
+            UnknownServiceCodeException.class
+    })
+    public ResponseEntity<ApiError> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiError(ErrorCode.NOT_FOUND, ex.getMessage()));
+    }
+
+    @ExceptionHandler({InvalidStatusTransitionException.class, RescheduleNotAllowedException.class})
+    public ResponseEntity<ApiError> handleConflict(RuntimeException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(ErrorCode.CONFLICT, ex.getMessage()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

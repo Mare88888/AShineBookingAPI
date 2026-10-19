@@ -26,7 +26,7 @@ public class BlockedSlot {
     @Column(length = 255)
     private String reason;
 
-    protected BlockedSlot() {
+    public BlockedSlot() {
     }
 
     public Long getId() {

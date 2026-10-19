@@ -11,6 +11,7 @@ import si.ashine.booking.domain.ServiceOffering;
 import si.ashine.booking.repository.AppointmentRepository;
 import si.ashine.booking.repository.BlockedSlotRepository;
 import si.ashine.booking.repository.ServiceOfferingRepository;
+import si.ashine.booking.settings.CalendarSettingsService;
 
 @Service
 public class PublicAvailabilityService {
@@ -19,17 +20,20 @@ public class PublicAvailabilityService {
     private final AppointmentRepository appointments;
     private final BlockedSlotRepository blockedSlots;
     private final AvailabilityCalculator calculator;
+    private final CalendarSettingsService calendarSettings;
 
     public PublicAvailabilityService(
             ServiceOfferingRepository services,
             AppointmentRepository appointments,
             BlockedSlotRepository blockedSlots,
-            AvailabilityCalculator calculator
+            AvailabilityCalculator calculator,
+            CalendarSettingsService calendarSettings
     ) {
         this.services = services;
         this.appointments = appointments;
         this.blockedSlots = blockedSlots;
         this.calculator = calculator;
+        this.calendarSettings = calendarSettings;
     }
 
     public List<Instant> findFreeStarts(LocalDate date, String serviceCode) {
@@ -47,7 +51,12 @@ public class PublicAvailabilityService {
                 .forEach(row -> occupied.add(new TimeRange(row.getStartsAt(), row.getEndsAt())));
 
         Instant now = Instant.now();
-        return calculator.findFreeStarts(date, offering.getDurationMinutes(), occupied)
+        return calculator.findFreeStarts(
+                        date,
+                        offering.getDurationMinutes(),
+                        calendarSettings.bufferMinutes(),
+                        occupied
+                )
                 .stream()
                 .filter(start -> !start.isBefore(now))
                 .toList();

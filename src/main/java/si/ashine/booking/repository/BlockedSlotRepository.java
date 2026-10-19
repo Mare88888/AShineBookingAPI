@@ -19,4 +19,14 @@ public interface BlockedSlotRepository extends JpaRepository<BlockedSlot, Long> 
     List<BlockedSlot> findOccupying(
             @Param("rangeStart") Instant rangeStart,
             @Param("rangeEnd") Instant rangeEnd);
+
+    @Query("""
+            select b from BlockedSlot b
+            where (:rangeStart is null or b.endsAt > :rangeStart)
+              and (:rangeEnd is null or b.startsAt < :rangeEnd)
+            order by b.startsAt asc
+            """)
+    List<BlockedSlot> findFiltered(
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd);
 }

@@ -20,6 +20,7 @@ import si.ashine.booking.mail.ResendMailClient;
 import si.ashine.booking.repository.AppointmentRepository;
 import si.ashine.booking.repository.BlockedSlotRepository;
 import si.ashine.booking.repository.ServiceOfferingRepository;
+import si.ashine.booking.settings.CalendarSettingsService;
 import si.ashine.booking.web.CreateBookingRequest;
 
 @Service
@@ -31,6 +32,7 @@ public class PublicBookingService {
     private final AppointmentRepository appointments;
     private final BlockedSlotRepository blockedSlots;
     private final AvailabilityCalculator calculator;
+    private final CalendarSettingsService calendarSettings;
     private final BookingMailRenderer mailRenderer;
     private final ResendMailClient mailClient;
 
@@ -39,6 +41,7 @@ public class PublicBookingService {
             AppointmentRepository appointments,
             BlockedSlotRepository blockedSlots,
             AvailabilityCalculator calculator,
+            CalendarSettingsService calendarSettings,
             BookingMailRenderer mailRenderer,
             ResendMailClient mailClient
     ) {
@@ -46,6 +49,7 @@ public class PublicBookingService {
         this.appointments = appointments;
         this.blockedSlots = blockedSlots;
         this.calculator = calculator;
+        this.calendarSettings = calendarSettings;
         this.mailRenderer = mailRenderer;
         this.mailClient = mailClient;
     }
@@ -66,7 +70,11 @@ public class PublicBookingService {
         appointment.setLocationType(request.locationType());
         appointment.setDistance("mobile".equals(request.locationType()) ? request.distance() : null);
         Instant startsAt = request.startsAt();
-        Instant endsAt = calculator.endsAt(startsAt, offering.getDurationMinutes());
+        Instant endsAt = calculator.endsAt(
+                startsAt,
+                offering.getDurationMinutes(),
+                calendarSettings.bufferMinutes()
+        );
         if (!appointments.findOccupying(startsAt, endsAt).isEmpty()
                 || !blockedSlots.findOccupying(startsAt, endsAt).isEmpty()) {
             throw new SlotTakenException();

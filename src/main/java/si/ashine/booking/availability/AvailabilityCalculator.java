@@ -30,6 +30,15 @@ public class AvailabilityCalculator {
     }
 
     public List<Instant> findFreeStarts(LocalDate date, int durationMinutes, List<TimeRange> occupied) {
+        return findFreeStarts(date, durationMinutes, bufferMinutes, occupied);
+    }
+
+    public List<Instant> findFreeStarts(
+            LocalDate date,
+            int durationMinutes,
+            int bufferMinutes,
+            List<TimeRange> occupied
+    ) {
         if (date.getDayOfWeek() == DayOfWeek.SUNDAY || durationMinutes <= 0) {
             return List.of();
         }
@@ -53,6 +62,10 @@ public class AvailabilityCalculator {
     }
 
     public Instant endsAt(Instant startsAt, int durationMinutes) {
+        return endsAt(startsAt, durationMinutes, bufferMinutes);
+    }
+
+    public Instant endsAt(Instant startsAt, int durationMinutes, int bufferMinutes) {
         return startsAt.plus(Duration.ofMinutes((long) durationMinutes + bufferMinutes));
     }
 }

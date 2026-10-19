@@ -29,6 +29,23 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     @Query("""
             select a from Appointment a
+            where a.status <> :cancelled
+              and a.id <> :id
+              and a.startsAt < :rangeEnd
+              and a.endsAt > :rangeStart
+            """)
+    List<Appointment> findOccupyingExcluding(
+            @Param("id") Long id,
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd,
+            @Param("cancelled") AppointmentStatus cancelled);
+
+    default List<Appointment> findOccupyingExcluding(Long id, Instant rangeStart, Instant rangeEnd) {
+        return findOccupyingExcluding(id, rangeStart, rangeEnd, AppointmentStatus.CANCELLED);
+    }
+
+    @Query("""
+            select a from Appointment a
             where (:status is null or a.status = :status)
               and (:rangeStart is null or a.endsAt > :rangeStart)
               and (:rangeEnd is null or a.startsAt < :rangeEnd)

@@ -12,4 +12,6 @@ public interface ServiceOfferingRepository extends JpaRepository<ServiceOffering
     Optional<ServiceOffering> findByCode(String code);
 
     List<ServiceOffering> findByActiveTrueOrderByIdAsc();
+
+    List<ServiceOffering> findAllByOrderByIdAsc();
 }
