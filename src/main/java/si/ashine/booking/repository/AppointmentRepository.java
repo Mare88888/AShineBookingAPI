@@ -26,4 +26,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     default List<Appointment> findOccupying(Instant rangeStart, Instant rangeEnd) {
         return findOccupying(rangeStart, rangeEnd, AppointmentStatus.CANCELLED);
     }
+
+    @Query("""
+            select a from Appointment a
+            where (:status is null or a.status = :status)
+              and (:rangeStart is null or a.endsAt > :rangeStart)
+              and (:rangeEnd is null or a.startsAt < :rangeEnd)
+            order by a.startsAt asc
+            """)
+    List<Appointment> findFiltered(
+            @Param("status") AppointmentStatus status,
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd);
 }

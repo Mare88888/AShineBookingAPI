@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import si.ashine.booking.admin.InvalidLoginException;
 import si.ashine.booking.admin.UnauthorizedException;
@@ -32,6 +33,13 @@ public class RestExceptionHandler {
             message = "Invalid request";
         }
         return ResponseEntity.badRequest().body(new ApiError(ErrorCode.VALIDATION, message));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String name = ex.getName() == null ? "value" : ex.getName();
+        return ResponseEntity.badRequest()
+                .body(new ApiError(ErrorCode.VALIDATION, name + ": invalid value"));
     }
 
     @ExceptionHandler(SlotTakenException.class)
