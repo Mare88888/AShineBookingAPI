@@ -33,3 +33,6 @@ app:
     resend-api-key: ${RESEND_API_KEY:}
     from: ${RESEND_FROM:A-Shine <bookings@ashine.si>}
     owner-to: ${BOOKING_TO_EMAIL:info.ashine@gmail.com}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

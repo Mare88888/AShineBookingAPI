@@ -21,7 +21,7 @@ public class AdminUser {
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    protected AdminUser() {
+    public AdminUser() {
     }
 
     public Long getId() {
