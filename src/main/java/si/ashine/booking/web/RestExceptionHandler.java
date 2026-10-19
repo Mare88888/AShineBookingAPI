@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import si.ashine.booking.admin.InvalidLoginException;
 import si.ashine.booking.appointments.SlotTakenException;
 
 @RestControllerAdvice
@@ -41,6 +42,12 @@ public class RestExceptionHandler {
     public ResponseEntity<ApiError> handleRateLimited(RateLimitedException ex) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .body(new ApiError(ErrorCode.RATE_LIMITED, ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidLoginException.class)
+    public ResponseEntity<ApiError> handleInvalidLogin(InvalidLoginException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ApiError(ErrorCode.UNAUTHORIZED, ex.getMessage()));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

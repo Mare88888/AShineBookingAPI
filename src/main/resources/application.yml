@@ -36,3 +36,6 @@ app:
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+  jwt:
+    secret: ${JWT_SECRET:local-dev-only-change-me-32-characters}
+    expiration-hours: 8
