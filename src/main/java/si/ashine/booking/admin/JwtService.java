@@ -8,6 +8,7 @@ import javax.crypto.SecretKey;
 
 import org.springframework.stereotype.Component;
 
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
@@ -33,6 +34,19 @@ public class JwtService {
 
     public long expirationSeconds() {
         return properties.getExpirationHours() * 3600L;
+    }
+
+    public String parseSubject(String token) {
+        try {
+            return Jwts.parser()
+                    .verifyWith(signingKey())
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload()
+                    .getSubject();
+        } catch (JwtException | IllegalArgumentException ex) {
+            throw new UnauthorizedException();
+        }
     }
 
     private SecretKey signingKey() {

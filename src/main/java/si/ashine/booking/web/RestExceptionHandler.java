@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import si.ashine.booking.admin.InvalidLoginException;
+import si.ashine.booking.admin.UnauthorizedException;
 import si.ashine.booking.appointments.SlotTakenException;
 
 @RestControllerAdvice
@@ -44,8 +45,8 @@ public class RestExceptionHandler {
                 .body(new ApiError(ErrorCode.RATE_LIMITED, ex.getMessage()));
     }
 
-    @ExceptionHandler(InvalidLoginException.class)
-    public ResponseEntity<ApiError> handleInvalidLogin(InvalidLoginException ex) {
+    @ExceptionHandler({InvalidLoginException.class, UnauthorizedException.class})
+    public ResponseEntity<ApiError> handleUnauthorized(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ApiError(ErrorCode.UNAUTHORIZED, ex.getMessage()));
     }

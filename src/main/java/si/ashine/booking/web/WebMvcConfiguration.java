@@ -9,15 +9,23 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfiguration implements WebMvcConfigurer {
 
     private final BookingRateLimitInterceptor bookingRateLimitInterceptor;
+    private final JwtAuthInterceptor jwtAuthInterceptor;
 
-    public WebMvcConfiguration(BookingRateLimitInterceptor bookingRateLimitInterceptor) {
+    public WebMvcConfiguration(
+            BookingRateLimitInterceptor bookingRateLimitInterceptor,
+            JwtAuthInterceptor jwtAuthInterceptor
+    ) {
         this.bookingRateLimitInterceptor = bookingRateLimitInterceptor;
+        this.jwtAuthInterceptor = jwtAuthInterceptor;
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(bookingRateLimitInterceptor)
                 .addPathPatterns("/api/public/bookings");
+        registry.addInterceptor(jwtAuthInterceptor)
+                .addPathPatterns("/api/admin/**")
+                .excludePathPatterns("/api/admin/auth/login");
     }
 
     @Override
