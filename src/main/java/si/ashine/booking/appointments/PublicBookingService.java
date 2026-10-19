@@ -2,15 +2,21 @@ package si.ashine.booking.appointments;
 
 import java.time.Instant;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import si.ashine.booking.availability.AvailabilityCalculator;
 import si.ashine.booking.availability.UnknownServiceCodeException;
 import si.ashine.booking.domain.Appointment;
 import si.ashine.booking.domain.AppointmentStatus;
 import si.ashine.booking.domain.ServiceOffering;
+import si.ashine.booking.mail.BookingMailRenderer;
+import si.ashine.booking.mail.ResendMailClient;
 import si.ashine.booking.repository.AppointmentRepository;
 import si.ashine.booking.repository.BlockedSlotRepository;
 import si.ashine.booking.repository.ServiceOfferingRepository;
@@ -19,21 +25,29 @@ import si.ashine.booking.web.CreateBookingRequest;
 @Service
 public class PublicBookingService {
 
+    private static final Logger log = LoggerFactory.getLogger(PublicBookingService.class);
+
     private final ServiceOfferingRepository services;
     private final AppointmentRepository appointments;
     private final BlockedSlotRepository blockedSlots;
     private final AvailabilityCalculator calculator;
+    private final BookingMailRenderer mailRenderer;
+    private final ResendMailClient mailClient;
 
     public PublicBookingService(
             ServiceOfferingRepository services,
             AppointmentRepository appointments,
             BlockedSlotRepository blockedSlots,
-            AvailabilityCalculator calculator
+            AvailabilityCalculator calculator,
+            BookingMailRenderer mailRenderer,
+            ResendMailClient mailClient
     ) {
         this.services = services;
         this.appointments = appointments;
         this.blockedSlots = blockedSlots;
         this.calculator = calculator;
+        this.mailRenderer = mailRenderer;
+        this.mailClient = mailClient;
     }
 
     @Transactional
@@ -62,13 +76,38 @@ public class PublicBookingService {
         appointment.setStatus(AppointmentStatus.PENDING);
         appointment.setLocale(request.locale());
         appointment.setMessage(blankToNull(request.message()));
+        Appointment saved;
         try {
-            return appointments.saveAndFlush(appointment);
+            saved = appointments.saveAndFlush(appointment);
         } catch (DataIntegrityViolationException ex) {
             if (isAppointmentOverlapConstraint(ex)) {
                 throw new SlotTakenException();
             }
             throw ex;
+        }
+        scheduleOwnerEmail(saved, offering);
+        return saved;
+    }
+
+    private void scheduleOwnerEmail(Appointment appointment, ServiceOffering offering) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    sendOwnerEmail(appointment, offering);
+                }
+            });
+            return;
+        }
+        sendOwnerEmail(appointment, offering);
+    }
+
+    private void sendOwnerEmail(Appointment appointment, ServiceOffering offering) {
+        try {
+            String label = "en".equals(appointment.getLocale()) ? offering.getNameEn() : offering.getNameSl();
+            mailClient.sendOwner(appointment.getEmail(), mailRenderer.render(appointment, label));
+        } catch (RuntimeException ex) {
+            log.error("Owner email failed for appointment {}", appointment.getId(), ex);
         }
     }
 
