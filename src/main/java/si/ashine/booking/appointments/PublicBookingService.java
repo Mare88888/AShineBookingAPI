@@ -85,29 +85,35 @@ public class PublicBookingService {
             }
             throw ex;
         }
-        scheduleOwnerEmail(saved, offering);
+        scheduleBookingEmails(saved, offering);
         return saved;
     }
 
-    private void scheduleOwnerEmail(Appointment appointment, ServiceOffering offering) {
+    private void scheduleBookingEmails(Appointment appointment, ServiceOffering offering) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    sendOwnerEmail(appointment, offering);
+                    sendBookingEmails(appointment, offering);
                 }
             });
             return;
         }
-        sendOwnerEmail(appointment, offering);
+        sendBookingEmails(appointment, offering);
     }
 
-    private void sendOwnerEmail(Appointment appointment, ServiceOffering offering) {
+    private void sendBookingEmails(Appointment appointment, ServiceOffering offering) {
+        String label = "en".equals(appointment.getLocale()) ? offering.getNameEn() : offering.getNameSl();
+        var mail = mailRenderer.render(appointment, label);
         try {
-            String label = "en".equals(appointment.getLocale()) ? offering.getNameEn() : offering.getNameSl();
-            mailClient.sendOwner(appointment.getEmail(), mailRenderer.render(appointment, label));
+            mailClient.sendOwner(appointment.getEmail(), mail);
         } catch (RuntimeException ex) {
             log.error("Owner email failed for appointment {}", appointment.getId(), ex);
+        }
+        try {
+            mailClient.sendCustomer(appointment.getEmail(), mail);
+        } catch (RuntimeException ex) {
+            log.error("Customer email failed for appointment {}", appointment.getId(), ex);
         }
     }
 
