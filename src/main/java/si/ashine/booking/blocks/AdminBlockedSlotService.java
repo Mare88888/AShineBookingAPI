@@ -29,9 +29,13 @@ public class AdminBlockedSlotService {
 
     @Transactional(readOnly = true)
     public List<BlockedSlot> list(LocalDate from, LocalDate to) {
-        Instant rangeStart = from == null ? null : from.atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
-        Instant rangeEnd = to == null ? null : to.plusDays(1).atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
-        return blockedSlots.findFiltered(rangeStart, rangeEnd);
+        Instant rangeStart = from == null
+                ? Instant.EPOCH
+                : from.atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
+        Instant rangeEnd = to == null
+                ? Instant.parse("9999-01-01T00:00:00Z")
+                : to.plusDays(1).atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
+        return blockedSlots.findInRange(rangeStart, rangeEnd);
     }
 
     @Transactional(readOnly = true)

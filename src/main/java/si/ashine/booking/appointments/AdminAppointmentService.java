@@ -43,9 +43,24 @@ public class AdminAppointmentService {
 
     @Transactional(readOnly = true)
     public List<Appointment> list(LocalDate from, LocalDate to, AppointmentStatus status) {
-        Instant rangeStart = from == null ? null : from.atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
-        Instant rangeEnd = to == null ? null : to.plusDays(1).atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
-        return appointments.findFiltered(status, rangeStart, rangeEnd);
+        Instant rangeStart = startOf(from);
+        Instant rangeEnd = endOf(to);
+        if (status == null) {
+            return appointments.findInRange(rangeStart, rangeEnd);
+        }
+        return appointments.findInRangeWithStatus(status, rangeStart, rangeEnd);
+    }
+
+    private static Instant startOf(LocalDate from) {
+        return from == null
+                ? Instant.EPOCH
+                : from.atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
+    }
+
+    private static Instant endOf(LocalDate to) {
+        return to == null
+                ? Instant.parse("9999-01-01T00:00:00Z")
+                : to.plusDays(1).atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
     }
 
     @Transactional(readOnly = true)

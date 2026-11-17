@@ -46,12 +46,22 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     @Query("""
             select a from Appointment a
-            where (:status is null or a.status = :status)
-              and (:rangeStart is null or a.endsAt > :rangeStart)
-              and (:rangeEnd is null or a.startsAt < :rangeEnd)
+            where a.endsAt > :rangeStart
+              and a.startsAt < :rangeEnd
             order by a.startsAt asc
             """)
-    List<Appointment> findFiltered(
+    List<Appointment> findInRange(
+            @Param("rangeStart") Instant rangeStart,
+            @Param("rangeEnd") Instant rangeEnd);
+
+    @Query("""
+            select a from Appointment a
+            where a.status = :status
+              and a.endsAt > :rangeStart
+              and a.startsAt < :rangeEnd
+            order by a.startsAt asc
+            """)
+    List<Appointment> findInRangeWithStatus(
             @Param("status") AppointmentStatus status,
             @Param("rangeStart") Instant rangeStart,
             @Param("rangeEnd") Instant rangeEnd);

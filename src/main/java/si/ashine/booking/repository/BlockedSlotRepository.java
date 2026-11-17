@@ -22,11 +22,11 @@ public interface BlockedSlotRepository extends JpaRepository<BlockedSlot, Long> 
 
     @Query("""
             select b from BlockedSlot b
-            where (:rangeStart is null or b.endsAt > :rangeStart)
-              and (:rangeEnd is null or b.startsAt < :rangeEnd)
+            where b.endsAt > :rangeStart
+              and b.startsAt < :rangeEnd
             order by b.startsAt asc
             """)
-    List<BlockedSlot> findFiltered(
+    List<BlockedSlot> findInRange(
             @Param("rangeStart") Instant rangeStart,
             @Param("rangeEnd") Instant rangeEnd);
 }
