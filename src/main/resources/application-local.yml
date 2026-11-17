@@ -13,8 +13,3 @@ management:
   endpoint:
     health:
       show-details: always
-
-app:
-  admin:
-    email: info.ashine@gmail.com
-    password: ashine-local-admin
