@@ -38,6 +38,17 @@ class BookingMailRendererTest {
     }
 
     @Test
+    void mobileMailIncludesStreetAddress() {
+        Appointment appointment = appointment("en", "mobile", "100");
+        appointment.setStreetAddress("Cesta 12, 2000 Maribor");
+
+        RenderedBookingMail mail = renderer.render(appointment, "Premium Care");
+
+        assertTrue(mail.ownerHtml().contains("Cesta 12, 2000 Maribor"));
+        assertTrue(mail.customerHtml().contains("Cesta 12, 2000 Maribor"));
+    }
+
+    @Test
     void userInputIsHtmlEscaped() {
         Appointment appointment = appointment("en", "our-location", null);
         appointment.setName("<script>alert(1)</script>");

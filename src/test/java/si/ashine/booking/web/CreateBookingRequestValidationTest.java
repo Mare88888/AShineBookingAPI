@@ -30,7 +30,7 @@ class CreateBookingRequestValidationTest {
     }
 
     @Test
-    void rejectsMobileWithoutDistance() {
+    void acceptsMobileWithoutDistance() {
         CreateBookingRequest request = new CreateBookingRequest(
                 "Ana",
                 "ana@example.com",
@@ -40,13 +40,34 @@ class CreateBookingRequestValidationTest {
                 "detail-standard",
                 "mobile",
                 null,
+                "Cesta 12, 2000 Maribor",
+                LocalDate.of(2026, 10, 20),
+                Instant.parse("2026-10-20T07:00:00Z"),
+                null,
+                "sl"
+        );
+        assertTrue(validator.validate(request).isEmpty());
+    }
+
+    @Test
+    void rejectsMobileWithoutStreetAddress() {
+        CreateBookingRequest request = new CreateBookingRequest(
+                "Ana",
+                "ana@example.com",
+                null,
+                null,
+                "detailing",
+                "detail-standard",
+                "mobile",
+                "25",
+                "   ",
                 LocalDate.of(2026, 10, 20),
                 Instant.parse("2026-10-20T07:00:00Z"),
                 null,
                 "sl"
         );
         Set<ConstraintViolation<CreateBookingRequest>> violations = validator.validate(request);
-        assertTrue(violations.stream().anyMatch(v -> "distance".equals(v.getPropertyPath().toString())));
+        assertTrue(violations.stream().anyMatch(v -> "streetAddress".equals(v.getPropertyPath().toString())));
     }
 
     @Test
@@ -59,6 +80,7 @@ class CreateBookingRequestValidationTest {
                 "detailing",
                 "not-a-package",
                 "our-location",
+                null,
                 null,
                 null,
                 Instant.parse("2026-10-20T07:00:00Z"),
@@ -78,6 +100,7 @@ class CreateBookingRequestValidationTest {
                 "detail-standard",
                 "mobile",
                 "25",
+                "Cesta 12, 2000 Maribor",
                 LocalDate.of(2026, 10, 20),
                 Instant.parse("2026-10-20T07:00:00Z"),
                 "Park behind the house",

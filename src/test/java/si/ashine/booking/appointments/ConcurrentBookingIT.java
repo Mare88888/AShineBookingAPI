@@ -107,6 +107,7 @@ class ConcurrentBookingIT {
                 "detail-standard",
                 "our-location",
                 null,
+                null,
                 LocalDate.of(2026, 11, 2),
                 startsAt,
                 null,

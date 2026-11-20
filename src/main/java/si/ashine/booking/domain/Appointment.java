@@ -43,6 +43,10 @@ public class Appointment {
     @Column(length = 16)
     private String distance;
 
+    /** Street address when the customer asked us to come to them. Null for studio visits. */
+    @Column(name = "street_address", length = 500)
+    private String streetAddress;
+
     @Column(name = "starts_at", nullable = false)
     private Instant startsAt;
 
@@ -135,6 +139,14 @@ public class Appointment {
 
     public void setDistance(String distance) {
         this.distance = distance;
+    }
+
+    public String getStreetAddress() {
+        return streetAddress;
+    }
+
+    public void setStreetAddress(String streetAddress) {
+        this.streetAddress = streetAddress;
     }
 
     public Instant getStartsAt() {

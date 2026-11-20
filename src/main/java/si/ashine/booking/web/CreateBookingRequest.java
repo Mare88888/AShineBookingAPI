@@ -21,6 +21,7 @@ public record CreateBookingRequest(
         String serviceCode,
         @NotBlank @Pattern(regexp = "our-location|mobile") String locationType,
         @Pattern(regexp = "25|100|200") String distance,
+        @Size(max = 500) String streetAddress,
         LocalDate date,
         @NotNull Instant startsAt,
         @Size(max = 4000) String message,

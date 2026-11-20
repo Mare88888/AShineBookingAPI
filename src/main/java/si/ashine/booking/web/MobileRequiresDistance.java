@@ -15,7 +15,7 @@ import jakarta.validation.Payload;
 @Constraint(validatedBy = MobileDistanceValidator.class)
 public @interface MobileRequiresDistance {
 
-    String message() default "distance is required when locationType is mobile";
+    String message() default "street address is required when locationType is mobile";
 
     Class<?>[] groups() default {};
 

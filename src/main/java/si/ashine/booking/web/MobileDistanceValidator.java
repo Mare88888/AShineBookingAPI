@@ -10,14 +10,14 @@ public class MobileDistanceValidator implements ConstraintValidator<MobileRequir
         if (request == null || !"mobile".equals(request.locationType())) {
             return true;
         }
-        String distance = request.distance();
-        if (distance != null && (distance.equals("25") || distance.equals("100") || distance.equals("200"))) {
-            return true;
-        }
         context.disableDefaultConstraintViolation();
-        context.buildConstraintViolationWithTemplate(context.getDefaultConstraintMessageTemplate())
-                .addPropertyNode("distance")
-                .addConstraintViolation();
-        return false;
+        String streetAddress = request.streetAddress();
+        if (streetAddress == null || streetAddress.isBlank()) {
+            context.buildConstraintViolationWithTemplate("street address is required when locationType is mobile")
+                    .addPropertyNode("streetAddress")
+                    .addConstraintViolation();
+            return false;
+        }
+        return true;
     }
 }

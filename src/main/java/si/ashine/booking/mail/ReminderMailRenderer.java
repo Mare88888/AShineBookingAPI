@@ -23,7 +23,12 @@ public class ReminderMailRenderer {
                 ? appointment.getServiceCode()
                 : serviceLabel;
         String when = appointment.getStartsAt().atZone(ZONE).format(WHEN);
-        String location = locationLabel(copy, appointment.getLocationType(), appointment.getDistance());
+        String location = locationLabel(
+                copy,
+                appointment.getLocationType(),
+                appointment.getDistance(),
+                appointment.getStreetAddress()
+        );
 
         StringBuilder html = new StringBuilder();
         html.append("<h2>").append(copy.heading(day)).append("</h2>");
@@ -49,17 +54,20 @@ public class ReminderMailRenderer {
         return new RenderedReminderMail(copy.subject(day), html.toString());
     }
 
-    private static String locationLabel(Copy copy, String locationType, String distance) {
+    private static String locationLabel(Copy copy, String locationType, String distance, String streetAddress) {
         if (!hasText(locationType)) {
             return "";
         }
         if ("our-location".equals(locationType)) {
             return copy.locationOur;
         }
-        if (!hasText(distance)) {
-            return copy.locationMobile;
+        String label = !hasText(distance)
+                ? copy.locationMobile
+                : copy.locationMobile + " (−" + distance + " km)";
+        if (!hasText(streetAddress)) {
+            return label;
         }
-        return copy.locationMobile + " (−" + distance + " km)";
+        return label + ", " + streetAddress.trim();
     }
 
     private static boolean hasText(String value) {

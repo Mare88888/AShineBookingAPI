@@ -21,7 +21,12 @@ public class BookingMailRenderer {
                 ? appointment.getServiceCode()
                 : serviceLabel;
         String when = appointment.getStartsAt().atZone(ZONE).format(WHEN);
-        String location = locationLabel(copy, appointment.getLocationType(), appointment.getDistance());
+        String location = locationLabel(
+                copy,
+                appointment.getLocationType(),
+                appointment.getDistance(),
+                appointment.getStreetAddress()
+        );
 
         return new RenderedBookingMail(
                 copy.ownerSubject(appointment.getName(), service),
@@ -96,17 +101,20 @@ public class BookingMailRenderer {
         return html.toString();
     }
 
-    private static String locationLabel(Copy copy, String locationType, String distance) {
+    private static String locationLabel(Copy copy, String locationType, String distance, String streetAddress) {
         if (!hasText(locationType)) {
             return "";
         }
         if ("our-location".equals(locationType)) {
             return copy.locationOur;
         }
-        if (!hasText(distance)) {
-            return copy.locationMobileNoDistance;
+        String label = !hasText(distance)
+                ? copy.locationMobileNoDistance
+                : copy.locationMobileWithDistance(distance);
+        if (!hasText(streetAddress)) {
+            return label;
         }
-        return copy.locationMobileWithDistance(distance);
+        return label + ", " + streetAddress.trim();
     }
 
     private static boolean hasText(String value) {

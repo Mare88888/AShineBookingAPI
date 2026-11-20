@@ -68,7 +68,9 @@ public class PublicBookingService {
         appointment.setServiceCategory(request.serviceCategory());
         appointment.setServiceCode(offering.getCode());
         appointment.setLocationType(request.locationType());
-        appointment.setDistance("mobile".equals(request.locationType()) ? request.distance() : null);
+        boolean mobile = "mobile".equals(request.locationType());
+        appointment.setDistance(mobile ? request.distance() : null);
+        appointment.setStreetAddress(mobile ? blankToNull(request.streetAddress()) : null);
         Instant startsAt = request.startsAt();
         Instant endsAt = calculator.endsAt(
                 startsAt,
