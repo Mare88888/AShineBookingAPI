@@ -83,8 +83,8 @@ Free start times only for that date and service. No PII.
 ### `GET /api/public/availability/days?from=YYYY-MM-DD&to=YYYY-MM-DD&serviceCode=...`
 
 Day grid for the public date picker (max 93 days inclusive). Returns
-`{ serviceCode, from, to, days: [{ date, available }] }`.
-`available=false` when there are no free starts (Sunday, vacation/travel block, or day full for that service duration).
+`{ serviceCode, from, to, days: [{ date, available, reason }] }`.
+`reason` is null when the day can be booked. Otherwise it is `closed` (Sunday), `blocked` (admin time off), `full` (this service no longer fits), or `passed` (today has no starts left).
 
 ### `POST /api/public/bookings`
 

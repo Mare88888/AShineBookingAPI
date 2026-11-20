@@ -73,20 +73,39 @@ public class PublicAvailabilityService {
         ServiceOffering offering = requireActiveService(serviceCode);
         Instant rangeStart = from.atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
         Instant rangeEnd = to.plusDays(1).atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
-        List<TimeRange> occupied = loadOccupied(rangeStart, rangeEnd);
+        List<TimeRange> appointmentRanges = new ArrayList<>();
+        appointments.findOccupying(rangeStart, rangeEnd)
+                .forEach(row -> appointmentRanges.add(new TimeRange(row.getStartsAt(), row.getEndsAt())));
+        List<TimeRange> blockRanges = new ArrayList<>();
+        blockedSlots.findOccupying(rangeStart, rangeEnd)
+                .forEach(row -> blockRanges.add(new TimeRange(row.getStartsAt(), row.getEndsAt())));
         Instant now = Instant.now();
+        int buffer = calendarSettings.bufferMinutes();
 
         List<PublicAvailabilityDayResponse> days = new ArrayList<>((int) span);
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             Instant dayStart = date.atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
             Instant dayEnd = date.plusDays(1).atStartOfDay(AvailabilityCalculator.ZONE).toInstant();
-            List<TimeRange> dayOccupied = occupied.stream()
-                    .filter(range -> range.overlaps(dayStart, dayEnd))
-                    .toList();
-            boolean available = !freeStartsForDay(date, offering, dayOccupied, now).isEmpty();
-            days.add(new PublicAvailabilityDayResponse(date.toString(), available));
+            DayClosure closure = DayClosure.classify(
+                    date,
+                    offering.getDurationMinutes(),
+                    buffer,
+                    overlapping(appointmentRanges, dayStart, dayEnd),
+                    overlapping(blockRanges, dayStart, dayEnd),
+                    now,
+                    calculator
+            );
+            days.add(new PublicAvailabilityDayResponse(
+                    date.toString(),
+                    closure == null,
+                    closure == null ? null : closure.json()
+            ));
         }
         return days;
+    }
+
+    private static List<TimeRange> overlapping(List<TimeRange> ranges, Instant dayStart, Instant dayEnd) {
+        return ranges.stream().filter(range -> range.overlaps(dayStart, dayEnd)).toList();
     }
 
     private ServiceOffering requireActiveService(String serviceCode) {
