@@ -79,6 +79,9 @@ public class AdminAppointmentService {
         if (!isAllowedTransition(current, target)) {
             throw new InvalidStatusTransitionException(current, target);
         }
+        if (target == AppointmentStatus.CANCELLED) {
+            appointment.setCancelledAt(Instant.now());
+        }
         appointment.setStatus(target);
         return appointments.save(appointment);
     }

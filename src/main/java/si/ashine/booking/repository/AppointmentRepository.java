@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -79,4 +80,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("from") Instant from,
             @Param("to") Instant to,
             @Param("statuses") Collection<AppointmentStatus> statuses);
+
+    /**
+     * 24 months after the start, or after cancellation when that was earlier than the start.
+     * Rows cancelled before this column existed have a null {@code cancelledAt} and use the start.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            delete from Appointment a
+            where (a.cancelledAt is not null and a.cancelledAt < a.startsAt and a.cancelledAt <= :cutoff)
+               or ((a.cancelledAt is null or a.cancelledAt >= a.startsAt) and a.startsAt <= :cutoff)
+            """)
+    int deleteExpired(@Param("cutoff") Instant cutoff);
 }

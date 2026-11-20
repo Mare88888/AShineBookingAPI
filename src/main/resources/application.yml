@@ -36,6 +36,9 @@ app:
   reminders:
     enabled: ${REMINDERS_ENABLED:true}
     day-before-cron: "0 0 12 * * *"
+  retention:
+    enabled: ${RETENTION_ENABLED:true}
+    cron: "0 15 3 * * *"
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

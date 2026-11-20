@@ -41,6 +41,7 @@ Optional env:
 | `RESEND_API_KEY`                   | if unset, booking still returns 201 and mail is skipped |
 | `RESEND_FROM` / `BOOKING_TO_EMAIL` | From header and owner inbox                             |
 | `REMINDERS_ENABLED`                | `true` by default; set `false` to stop reminder mail    |
+| `RETENTION_ENABLED`                | `true` by default; set `false` to stop the 24-month delete |
 
 ## Locked rules
 
@@ -159,6 +160,12 @@ The API emails the customer once, at 12:00 Maribor time on the day before a `PEN
 
 No SMS. One API instance is enough; two instances at the same minute could send twice.
 
+## Retention
+
+Each night at 03:15 Maribor time the API deletes appointment rows that are past the privacy-policy period: 24 months after `starts_at`. If the appointment was cancelled before it was due to start, the 24 months run from `cancelled_at` instead. A night when the API is down is caught the next time it runs. `RETENTION_ENABLED=false` turns the job off.
+
+Rows cancelled before `cancelled_at` existed have no cancellation time, so they expire from the scheduled start.
+
 ## Errors
 
 JSON `{ "code", "message" }`.
@@ -175,7 +182,7 @@ JSON `{ "code", "message" }`.
 ## Schema
 
 - `services` - code, names (sl/en), duration_minutes, active
-- `appointments` - form fields + service_code, starts_at, ends_at, status, locale, reminder_sent_at
+- `appointments` - form fields + service_code, starts_at, ends_at, status, locale, reminder_sent_at, cancelled_at
 - `blocked_slots` - admin vacation/travel blocks
 - `admin_users` - email + password hash
 - `calendar_settings` - singleton row, `buffer_minutes` (seed 15)

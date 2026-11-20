@@ -62,6 +62,10 @@ public class Appointment {
     @Column(name = "reminder_sent_at")
     private Instant reminderSentAt;
 
+    /** Set when status becomes CANCELLED. Null on older cancelled rows, which then expire from the start time. */
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
+
     public Appointment() {
     }
 
@@ -179,5 +183,13 @@ public class Appointment {
 
     public void setReminderSentAt(Instant reminderSentAt) {
         this.reminderSentAt = reminderSentAt;
+    }
+
+    public Instant getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public void setCancelledAt(Instant cancelledAt) {
+        this.cancelledAt = cancelledAt;
     }
 }
