@@ -17,6 +17,7 @@ import si.ashine.booking.appointments.AppointmentNotFoundException;
 import si.ashine.booking.appointments.InvalidStatusTransitionException;
 import si.ashine.booking.appointments.RescheduleNotAllowedException;
 import si.ashine.booking.appointments.SlotTakenException;
+import si.ashine.booking.availability.InvalidAvailabilityRangeException;
 import si.ashine.booking.availability.UnknownServiceCodeException;
 import si.ashine.booking.blocks.BlockedSlotNotFoundException;
 
@@ -45,6 +46,12 @@ public class RestExceptionHandler {
         String name = ex.getName() == null ? "value" : ex.getName();
         return ResponseEntity.badRequest()
                 .body(new ApiError(ErrorCode.VALIDATION, name + ": invalid value"));
+    }
+
+    @ExceptionHandler(InvalidAvailabilityRangeException.class)
+    public ResponseEntity<ApiError> handleAvailabilityRange(InvalidAvailabilityRangeException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError(ErrorCode.VALIDATION, ex.getMessage()));
     }
 
     @ExceptionHandler(SlotTakenException.class)

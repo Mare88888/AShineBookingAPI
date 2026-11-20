@@ -33,4 +33,24 @@ public class PublicAvailabilityController {
                 availability.findFreeStarts(date, code)
         );
     }
+
+    /**
+     * Day grid for the public date picker. {@code available=false} means the day
+     * cannot be selected (Sunday, fully blocked vacation/travel, or no free starts
+     * left for this service duration).
+     */
+    @GetMapping("/days")
+    public PublicAvailabilityDaysResponse days(
+            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to,
+            @RequestParam String serviceCode
+    ) {
+        String code = serviceCode.trim();
+        return new PublicAvailabilityDaysResponse(
+                code,
+                from.toString(),
+                to.toString(),
+                availability.findDays(from, to, code)
+        );
+    }
 }
