@@ -4,7 +4,7 @@ spring:
   profiles:
     default: local
   jackson:
-    time-zone: Europe/Ljubljana
+    time-zone: Europe/Ljubljana # Maribor local time; this is Slovenia's zone id
     serialization:
       write-dates-as-timestamps: false
   flyway:
@@ -16,7 +16,7 @@ spring:
     properties:
       hibernate:
         jdbc:
-          time_zone: Europe/Ljubljana
+          time_zone: Europe/Ljubljana # Maribor local time; this is Slovenia's zone id
 
 server:
   port: 8080
@@ -33,6 +33,9 @@ app:
     resend-api-key: ${RESEND_API_KEY:}
     from: ${RESEND_FROM:A-Shine <bookings@ashine.si>}
     owner-to: ${BOOKING_TO_EMAIL:info.ashine@gmail.com}
+  reminders:
+    enabled: ${REMINDERS_ENABLED:true}
+    day-before-cron: "0 0 12 * * *"
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

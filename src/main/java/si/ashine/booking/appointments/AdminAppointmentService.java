@@ -101,6 +101,9 @@ public class AdminAppointmentService {
                 || !blockedSlots.findOccupying(startsAt, endsAt).isEmpty()) {
             throw new SlotTakenException();
         }
+        if (!startsAt.equals(appointment.getStartsAt())) {
+            appointment.setReminderSentAt(null);
+        }
         appointment.setStartsAt(startsAt);
         appointment.setEndsAt(endsAt);
         try {

@@ -59,6 +59,9 @@ public class Appointment {
     @Column(columnDefinition = "TEXT")
     private String message;
 
+    @Column(name = "reminder_sent_at")
+    private Instant reminderSentAt;
+
     public Appointment() {
     }
 
@@ -168,5 +171,13 @@ public class Appointment {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public Instant getReminderSentAt() {
+        return reminderSentAt;
+    }
+
+    public void setReminderSentAt(Instant reminderSentAt) {
+        this.reminderSentAt = reminderSentAt;
     }
 }

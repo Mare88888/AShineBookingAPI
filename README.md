@@ -11,7 +11,7 @@ Spring Boot calendar API for [ashine.si](https://ashine.si). This repo is the AP
 ```
 ashine.si Contact form  --GET slots / POST booking-->  this API  -->  PostgreSQL
 admin.ashine.si         --JWT + appointments--------->  this API  -->  PostgreSQL
-this API                --owner + customer mail------>  Resend
+this API                --owner, customer, reminder-->  Resend
 ```
 
 ## Status
@@ -40,10 +40,11 @@ Optional env:
 | `JWT_SECRET`                       | required in `prod`; local has a dev default             |
 | `RESEND_API_KEY`                   | if unset, booking still returns 201 and mail is skipped |
 | `RESEND_FROM` / `BOOKING_TO_EMAIL` | From header and owner inbox                             |
+| `REMINDERS_ENABLED`                | `true` by default; set `false` to stop reminder mail    |
 
 ## Locked rules
 
-- Timezone **Europe/Ljubljana** everywhere (`timestamptz` in the database)
+- Business clock is **Maribor** local time. Slovenia's zone id is `Europe/Ljubljana` (`timestamptz` in the database)
 - One calendar / one resource
 - Occupied window: `[startsAt, startsAt + duration)` must not intersect `PENDING`, `CONFIRMED`, or `DONE` appointments, or an admin-blocked range
 - Buffer (default **15 minutes**, admin-patchable) is included in stored `ends_at`
@@ -115,7 +116,7 @@ Same fields as today's Contact form, plus `serviceCode` and `startsAt`. Returns 
 | `locationType`                | `our-location` \| `mobile`                         |
 | `distance`                    | required if mobile: `25` \| `100` \| `200`         |
 | `date`                        | `YYYY-MM-DD`; can be derived from `startsAt`       |
-| `startsAt`                    | ISO datetime in Europe/Ljubljana                   |
+| `startsAt`                    | ISO datetime in Maribor local time (`Europe/Ljubljana`) |
 | `locale`                      | `sl` \| `en`                                       |
 
 ## Admin API (JWT)
@@ -150,6 +151,14 @@ A block that overlaps a non-cancelled appointment is `SLOT_TAKEN`.
 
 Changing duration or buffer does not rewrite stored appointment `ends_at`. New bookings and availability use the current values.
 
+## Reminders
+
+The API emails the customer once, at 12:00 Maribor time on the day before a `PENDING` or `CONFIRMED` appointment. Cancelled and completed appointments are skipped. The mail uses the booking locale (`sl` or `en`). A pending reminder says the time is held and still may need confirmation. Reply-to is the owner inbox.
+
+`reminder_sent_at` is set only after Resend accepts the message. Moving the start time clears that flag. A booking made after 12:00 on the day before does not get this reminder. If the API is not running at 12:00, that day's reminders are not sent.
+
+No SMS. One API instance is enough; two instances at the same minute could send twice.
+
 ## Errors
 
 JSON `{ "code", "message" }`.
@@ -166,7 +175,7 @@ JSON `{ "code", "message" }`.
 ## Schema
 
 - `services` - code, names (sl/en), duration_minutes, active
-- `appointments` - form fields + service_code, starts_at, ends_at, status, locale
+- `appointments` - form fields + service_code, starts_at, ends_at, status, locale, reminder_sent_at
 - `blocked_slots` - admin vacation/travel blocks
 - `admin_users` - email + password hash
 - `calendar_settings` - singleton row, `buffer_minutes` (seed 15)

@@ -1,6 +1,7 @@
 package si.ashine.booking.repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -65,4 +66,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("status") AppointmentStatus status,
             @Param("rangeStart") Instant rangeStart,
             @Param("rangeEnd") Instant rangeEnd);
+
+    @Query("""
+            select a from Appointment a
+            where a.reminderSentAt is null
+              and a.status in :statuses
+              and a.startsAt >= :from
+              and a.startsAt < :to
+            order by a.startsAt asc
+            """)
+    List<Appointment> findDueForReminder(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            @Param("statuses") Collection<AppointmentStatus> statuses);
 }

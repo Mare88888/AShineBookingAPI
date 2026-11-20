@@ -31,6 +31,10 @@ public class ResendMailClient {
         send(customerEmail, properties.getOwnerTo(), mail.customerSubject(), mail.customerHtml());
     }
 
+    public void sendReminder(String customerEmail, String subject, String html) {
+        send(customerEmail, properties.getOwnerTo(), subject, html);
+    }
+
     void send(String to, String replyTo, String subject, String html) {
         if (!properties.isConfigured()) {
             log.warn("RESEND_API_KEY is not set; skipping email '{}'", subject);

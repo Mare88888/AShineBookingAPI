@@ -11,6 +11,7 @@ import java.util.List;
 
 public class AvailabilityCalculator {
 
+    /** Maribor local time. Slovenia has one zone id, Europe/Ljubljana. */
     public static final ZoneId ZONE = ZoneId.of("Europe/Ljubljana");
 
     private final LocalTime open;
