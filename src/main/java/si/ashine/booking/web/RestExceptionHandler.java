@@ -15,6 +15,7 @@ import si.ashine.booking.admin.InvalidLoginException;
 import si.ashine.booking.admin.UnauthorizedException;
 import si.ashine.booking.appointments.AppointmentNotFoundException;
 import si.ashine.booking.appointments.InvalidStatusTransitionException;
+import si.ashine.booking.appointments.PastRescheduleException;
 import si.ashine.booking.appointments.RescheduleNotAllowedException;
 import si.ashine.booking.appointments.SlotTakenException;
 import si.ashine.booking.availability.InvalidAvailabilityRangeException;
@@ -50,6 +51,12 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(InvalidAvailabilityRangeException.class)
     public ResponseEntity<ApiError> handleAvailabilityRange(InvalidAvailabilityRangeException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError(ErrorCode.VALIDATION, ex.getMessage()));
+    }
+
+    @ExceptionHandler(PastRescheduleException.class)
+    public ResponseEntity<ApiError> handlePastReschedule(PastRescheduleException ex) {
         return ResponseEntity.badRequest()
                 .body(new ApiError(ErrorCode.VALIDATION, ex.getMessage()));
     }

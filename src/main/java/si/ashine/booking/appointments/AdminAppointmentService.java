@@ -93,6 +93,9 @@ public class AdminAppointmentService {
         if (status == AppointmentStatus.CANCELLED || status == AppointmentStatus.DONE) {
             throw new RescheduleNotAllowedException(status);
         }
+        if (startsAt.isBefore(Instant.now())) {
+            throw new PastRescheduleException();
+        }
         ServiceOffering offering = services.findByCode(appointment.getServiceCode())
                 .orElseThrow(() -> new UnknownServiceCodeException(appointment.getServiceCode()));
         Instant endsAt = calculator.endsAt(
