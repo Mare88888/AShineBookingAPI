@@ -5,8 +5,8 @@ Calendar API for [ashine.si](https://ashine.si). A customer books on the public 
 | App | What it does | Where it runs |
 | --- | --- | --- |
 | Public site | Booking form | Vercel, [ashine.si](https://ashine.si) |
-| This API | Slots, storage, email, reminders | Railway |
-| Admin | Today, week, history, settings | Vercel |
+| This API | Slots, storage, email, reminders | Railway, [api.ashine.si](https://api.ashine.si) |
+| Admin | Today, week, history, settings | Vercel, [ashine-admin.vercel.app](https://ashine-admin.vercel.app) |
 
 ```
 ashine.si form        --free days, free times, POST booking-->  this API  -->  PostgreSQL
@@ -41,7 +41,8 @@ History is that same appointment list, with no date filter. Pending, confirmed, 
 - `PENDING`, `CONFIRMED`, and `DONE` all block the slot. `CANCELLED` does not.
 - New public bookings start as `PENDING`.
 - Public booking is open and limited to 5 creates per 15 minutes per IP.
-- `/api/admin/**` needs a JWT, except login, first-admin setup, and accepting an invite.
+- `/api/admin/**` needs a JWT, except login, first-admin setup, and accepting an invite. A token lasts 8 hours.
+- The public site calls this API from the browser. CORS allows `https://ashine.si`, `https://www.ashine.si`, `https://admin.ashine.si`, and localhost. The admin app does not call this API from the browser. Its Next.js server does, with the token from an httpOnly cookie.
 - The first admin is created in the admin app while `admin_users` is empty. Later admins join with a one-time link that expires after 7 days. Passwords are stored as hashes. They are not environment variables.
 - Old appointments are deleted 24 months after the start. If one was cancelled before it started, the 24 months run from the cancellation time.
 - The day before a `PENDING` or `CONFIRMED` appointment, at 12:00 Maribor time, the customer gets one reminder email.
@@ -157,18 +158,19 @@ Returns **201** with `id`, `status`, `startsAt`, `endsAt`, and `serviceCode`. Af
 
 ### Appointments
 
-- `GET /api/admin/appointments?from=YYYY-MM-DD&to=YYYY-MM-DD&status=PENDING`
-
-`from`, `to`, and `status` are optional. With none of them, the response is every appointment still stored. That is the History screen. Each row includes name, email, phone, car, service, location, distance, start, end, status, locale, and message. The CSV export is built in the admin from this JSON.
+- `GET /api/admin/appointments` with optional `from`, `to`, and `status`
 - `GET /api/admin/appointments/{id}`
 - `PATCH /api/admin/appointments/{id}/status` with `{ "status": "CONFIRMED" | "CANCELLED" | "DONE" }`
 - `PATCH /api/admin/appointments/{id}/schedule` with `{ "startsAt": "..." }`
+
+`from`, `to`, and `status` are optional. With none of them, the response is every appointment still stored. That is the History screen. Each row has name, email, phone, car, service, location, distance, street address, start, end, status, locale, and message. The admin builds the inspection CSV from this JSON. There is no export route.
 
 `PENDING` can be confirmed, cancelled, or marked done. `CONFIRMED` can be cancelled or marked done. A cancelled or finished appointment cannot be moved. A new start in the past is rejected.
 
 ### Blocked slots
 
 - `GET /api/admin/blocked-slots?from=&to=`
+- `GET /api/admin/blocked-slots/{id}`
 - `POST /api/admin/blocked-slots` with `{ "startsAt", "endsAt", "reason?" }`
 - `PATCH /api/admin/blocked-slots/{id}`
 - `DELETE /api/admin/blocked-slots/{id}` returns 204
