@@ -36,7 +36,6 @@ Optional env:
 
 | Variable                           | Use                                                     |
 | ---------------------------------- | ------------------------------------------------------- |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD`   | seed admin on startup if the user does not exist        |
 | `JWT_SECRET`                       | required in `prod`; local has a dev default             |
 | `RESEND_API_KEY`                   | if unset, booking still returns 201 and mail is skipped |
 | `RESEND_FROM` / `BOOKING_TO_EMAIL` | From header and owner inbox                             |
@@ -51,7 +50,7 @@ Optional env:
 - Buffer (default **15 minutes**, admin-patchable) is included in stored `ends_at`
 - Hours: Mon–Sat 08:00–18:00, candidate starts every 30 minutes
 - New public bookings start as `PENDING`
-- Public booking is open and rate-limited (5 POSTs / 15 min / IP); `/api/admin/**` is JWT-only except login
+- Public booking is open and rate-limited (5 POSTs / 15 min / IP); `/api/admin/**` is JWT-only except login, first-admin setup, and invite acceptance
 - CORS: `https://ashine.si`, `https://www.ashine.si`, `https://admin.ashine.si`, localhost
 
 ## Service codes
@@ -184,7 +183,8 @@ JSON `{ "code", "message" }`.
 - `services` - code, names (sl/en), duration_minutes, active
 - `appointments` - form fields + service_code, starts_at, ends_at, status, locale, reminder_sent_at, cancelled_at
 - `blocked_slots` - admin vacation/travel blocks
-- `admin_users` - email + password hash
+- `admin_users` - email + password hash. The first account is created from the admin login page while this table is empty. Later admins join through a one-time invite link (7 days)
+- `admin_invites` - hashed one-time invite tokens
 - `calendar_settings` - singleton row, `buffer_minutes` (seed 15)
 - GiST exclusion `appointments_no_overlap` on `tstzrange(starts_at, ends_at)` where status is not `CANCELLED`
 

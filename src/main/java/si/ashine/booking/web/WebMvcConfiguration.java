@@ -25,7 +25,11 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
                 .addPathPatterns("/api/public/bookings");
         registry.addInterceptor(jwtAuthInterceptor)
                 .addPathPatterns("/api/admin/**")
-                .excludePathPatterns("/api/admin/auth/login");
+                .excludePathPatterns(
+                        "/api/admin/auth/login",
+                        "/api/admin/auth/setup",
+                        "/api/admin/auth/invites/*"
+                );
     }
 
     @Override

@@ -11,7 +11,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import si.ashine.booking.admin.EmailTakenException;
+import si.ashine.booking.admin.InvalidInviteException;
 import si.ashine.booking.admin.InvalidLoginException;
+import si.ashine.booking.admin.SetupClosedException;
 import si.ashine.booking.admin.UnauthorizedException;
 import si.ashine.booking.appointments.AppointmentNotFoundException;
 import si.ashine.booking.appointments.InvalidStatusTransitionException;
@@ -88,7 +91,18 @@ public class RestExceptionHandler {
                 .body(new ApiError(ErrorCode.NOT_FOUND, ex.getMessage()));
     }
 
-    @ExceptionHandler({InvalidStatusTransitionException.class, RescheduleNotAllowedException.class})
+    @ExceptionHandler(InvalidInviteException.class)
+    public ResponseEntity<ApiError> handleInvalidInvite(InvalidInviteException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError(ErrorCode.VALIDATION, ex.getMessage()));
+    }
+
+    @ExceptionHandler({
+            InvalidStatusTransitionException.class,
+            RescheduleNotAllowedException.class,
+            SetupClosedException.class,
+            EmailTakenException.class
+    })
     public ResponseEntity<ApiError> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiError(ErrorCode.CONFLICT, ex.getMessage()));
